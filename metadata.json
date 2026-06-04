@@ -1,0 +1,6 @@
+{
+  "name": "Intelligent Route Planner Using Graph Algorithms",
+  "description": "A high-performance route planning system with multi-criteria optimization, real-time traffic constraints, road closures, and interactive graph visualizations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

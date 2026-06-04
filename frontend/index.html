@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Intelligent Route Planner & Spatial Graph Visualizer</title>
+    <!-- Google Fonts: DM Sans for labels, IBM Plex Mono for stats/coordinates -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="dashboard-container" id="ir_dashboard">
+        <!-- LEFT SIDEBAR PANEL -->
+        <aside class="sidebar-aside" id="ir_sidebar">
+            <header class="app-header">
+                <div class="header-logo">◈</div>
+                <div class="header-details">
+                    <h1>ROUTE PLANNER</h1>
+                    <span class="header-subtitle">DSA GRAPH PORTFOLIO</span>
+                </div>
+            </header>
+
+            <div class="progress-bar-container">
+                <div class="progress-bar" id="progressBar"></div>
+            </div>
+
+            <!-- SECTION 1: ROUTE CONTROL -->
+            <section class="sidebar-section collapsible" id="sec_control">
+                <div class="section-trigger">
+                    <span class="trigger-title">◈ ROUTE CONTROL</span>
+                </div>
+                <div class="section-content">
+                    <div class="form-group">
+                        <label for="selectSource">SOURCE NODE</label>
+                        <select id="selectSource" class="form-control">
+                            <option value="">Loading network...</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="selectDest">DESTINATION NODE</label>
+                        <select id="selectDest" class="form-control">
+                            <option value="">Loading network...</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>OPTIMIZATION OBJECTIVE</label>
+                        <div class="objective-radio-group">
+                            <label class="radio-label">
+                                <input type="radio" name="objective" value="time" checked>
+                                <span class="custom-radio"></span> Fastest (A*)
+                            </label>
+                            <label class="radio-label">
+                                <input type="radio" name="objective" value="distance">
+                                <span class="custom-radio"></span> Shortest (Dijkstra)
+                            </label>
+                            <label class="radio-label">
+                                <input type="radio" name="objective" value="money">
+                                <span class="custom-radio"></span> Lowest Tolls (Dijkstra)
+                            </label>
+                            <label class="radio-label">
+                                <input type="radio" name="objective" value="eco">
+                                <span class="custom-radio"></span> Eco Friendly
+                            </label>
+                            <label class="radio-label">
+                                <input type="radio" name="objective" value="weighted" id="weightedObjective">
+                                <span class="custom-radio"></span> Multi-Criteria Weighted
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- WEIGHT SLIDERS (Only visible when Weighted objective is selected) -->
+                    <div id="weightedParams" class="weighted-params-box hidden">
+                        <div class="slider-group">
+                            <div class="slider-header">
+                                <span>Time Weight (α)</span>
+                                <span id="valAlpha">1.0</span>
+                            </div>
+                            <input type="range" id="sliderAlpha" min="0" max="5" step="0.1" value="1.0" class="range-slider">
+                        </div>
+                        <div class="slider-group">
+                            <div class="slider-header">
+                                <span>Dist Weight (β)</span>
+                                <span id="valBeta">0.2</span>
+                            </div>
+                            <input type="range" id="sliderBeta" min="0" max="5" step="0.1" value="0.2" class="range-slider">
+                        </div>
+                        <div class="slider-group">
+                            <div class="slider-header">
+                                <span>Toll Weight (γ)</span>
+                                <span id="valGamma">5.0</span>
+                            </div>
+                            <input type="range" id="sliderGamma" min="0" max="15" step="0.5" value="5.0" class="range-slider">
+                        </div>
+                    </div>
+
+                    <button id="btnCompute" class="btn-primary">COMPUTE ROUTE &nbsp;→</button>
+                </div>
+            </section>
+
+            <!-- SECTION 2: ROUTE STATS -->
+            <section class="sidebar-section hidden" id="sec_stats">
+                <div class="section-trigger">
+                    <span class="trigger-title">◈ ROUTE STATS</span>
+                </div>
+                <div class="section-content">
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <span class="stat-label">ETA</span>
+                            <span class="stat-value font-mono" id="statEta">00:00:00</span>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-label">DISTANCE</span>
+                            <span class="stat-value font-mono" id="statDistance">0 m</span>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-label">TOLL GATES</span>
+                            <span class="stat-value font-mono" id="statTolls">0</span>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-label">ALGORITHM</span>
+                            <span class="stat-value font-mono text-amber" id="statAlgo">A*</span>
+                        </div>
+                    </div>
+
+                    <div class="path-sequence-box">
+                        <span class="sequence-title">PATH SEQUENCE:</span>
+                        <div class="sequence-list font-mono" id="pathSequence">
+                            None
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECTION 3: ALTERNATIVES (PARETO OPTIMALITY) -->
+            <section class="sidebar-section hidden" id="sec_alternatives">
+                <div class="section-trigger">
+                    <span class="trigger-title">◈ PARETO ALTERNATIVES</span>
+                </div>
+                <div class="section-content">
+                    <div class="alternatives-list" id="alternativesList">
+                        <!-- Instantiated programmatically -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECTION 4: LIVE CONSTRAINTS -->
+            <section class="sidebar-section collapsible collapsed" id="sec_constraints">
+                <div class="section-trigger" id="constraintsTrigger">
+                    <span class="trigger-title">◈ LIVE CONSTRAINTS</span>
+                    <span class="trigger-arrow">+</span>
+                </div>
+                <div class="section-content hidden">
+                    <div class="form-group">
+                        <div class="slider-header-static">
+                            <span>CONGESTED AREAS (3x DELAY)</span>
+                        </div>
+                        <div class="checkbox-scroller" id="trafficOverrideGroup">
+                            <!-- Populated with primary avenues edges -->
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <div class="slider-header-static">
+                            <span>CLOSE ROAD (ACCIDENT/WORK)</span>
+                        </div>
+                        <div class="closure-inputs">
+                            <select id="closeU" class="form-control-sm">
+                                <option value="">From Node</option>
+                            </select>
+                            <span class="input-arrow">→</span>
+                            <select id="closeV" class="form-control-sm">
+                                <option value="">To Node</option>
+                            </select>
+                        </div>
+                        <button id="btnApplyClosure" class="btn-secondary-sm">APPLY CLOSURE</button>
+                    </div>
+
+                    <div class="active-closures-box hidden" id="activeClosuresBox">
+                        <span class="closures-title">ACTIVE ROADBLOCKS:</span>
+                        <div class="closures-tags" id="closuresTagsList"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- FOOTER REPO STATS -->
+            <footer class="sidebar-footer">
+                <div class="footer-row">
+                    <span>STATUS: <span class="status-indicator live" id="statusSignal">● ONLINE</span></span>
+                    <span>V: 1.0.0</span>
+                </div>
+            </footer>
+        </aside>
+
+        <!-- MAIN MAP CANVAS INTERFACE -->
+        <main class="map-view-panel" id="ir_map_panel">
+            <div class="top-nav-ticker">
+                <div class="ticker-item">
+                    <span class="ticker-label">GRAPH</span>
+                    <span id="tickerNodes" class="ticker-val">0 nodes</span>
+                    <span id="tickerEdges" class="ticker-val">0 edges</span>
+                </div>
+                <div class="ticker-item flex-divider">|</div>
+                <div class="ticker-item">
+                    <span class="ticker-label">EXECUTION ENGINE</span>
+                    <span id="tickerStatus" class="ticker-val text-emerald">READY</span>
+                </div>
+            </div>
+
+            <!-- CANVAS CONTAINER & MAP CONTROLS -->
+            <div class="canvas-wrapper-outer">
+                <canvas id="mapCanvas" class="spatial-canvas"></canvas>
+                <!-- CANVAS FLOATING INSTRUMENTS -->
+                <div class="floating-tooltip hidden" id="nodeTooltip">N0_0</div>
+                <div class="canvas-action-toast hidden" id="toastMessage">Source node marked!</div>
+
+                <!-- FLOATING LEGEND -->
+                <div class="map-legend font-mono">
+                    <div class="legend-header">LEGEND PANEL</div>
+                    <div class="legend-row"><span class="legend-dot source"></span> Source Node (Click 1)</div>
+                    <div class="legend-row"><span class="legend-dot dest"></span> Dest Node (Click 2)</div>
+                    <div class="legend-row"><span class="legend-line residential"></span> Residential (40kph)</div>
+                    <div class="legend-row"><span class="legend-line primary-gate"></span> Primary Toll Road</div>
+                    <div class="legend-row"><span class="legend-line active-route"></span> Selected Route (Amber)</div>
+                    <div class="legend-row"><span class="legend-line alt-route"></span> Alternative Path</div>
+                    <div class="legend-row"><span class="legend-line congested"></span> Congested Segment</div>
+                </div>
+            </div>
+        </main>
+    </div>
+    
+    <script src="app.js"></script>
+</body>
+</html>
